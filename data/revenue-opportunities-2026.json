@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-11-27",
+  "asOf": "2026-12-01",
   "approvedAffiliateHosts": [
     "beehiiv.com",
     "appsumo.8odi.net"
@@ -17,9 +17,9 @@
       "marketReviewCount": null,
       "searchDemandEstimate": null,
       "currentOffer": {
-        "active": true,
+        "active": false,
         "end": "2026-12-01",
-        "note": "10% off eligible Black Friday deals until noon Central Time; historical listed prices must be rechecked at checkout."
+        "note": "Prior advertised noon Central Time deadline on Dec 1 has passed; no ongoing discount is asserted without a fresh vendor check."
       },
       "searchAdsAllowed": false,
       "userSetupRequired": true,
@@ -39,9 +39,9 @@
       "searchDemandEstimate": 69080,
       "searchDemandSource": "vidIQ YouTube keyword estimate for beehiiv; not Google search volume",
       "currentOffer": {
-        "active": true,
+        "active": false,
         "end": "2026-11-29",
-        "note": "20% off first year annual plan with BFCM2026; does not stack with other discounts"
+        "note": "Previous offer expired on its stated Nov 29 deadline; check current partner-link eligibility."
       },
       "searchAdsAllowed": false,
       "userSetupRequired": false,
