@@ -8,7 +8,7 @@
 </head><body>
 <header class="navbar"><div class="container nav-inner"><a class="logo" href="/">TOOL<i>PILOT</i> GUIDE</a><nav class="links"><a href="/newsletter-resources.html">Resources</a><a href="/privacy.html">Privacy</a></nav></div></header>
 <main class="container">
-<section class="article-hero"><div class="eyebrow">BLACK FRIDAY 2026 · FREE BUYING TOOL</div><h1>Should you actually buy that SaaS Black Friday deal?</h1><p>Ignore the headline discount. Model the first term, renewal, hidden operating costs and switching effort before checkout.</p><p class="footnote">Independent calculator · no signup required · no income promises.</p><p><a class="btn btn-outline" href="/black-friday/verified-saas-deals-2026.html?utm_source=toolpilot&utm_medium=internal&utm_campaign=bf2026&utm_content=checker_top_deals">See today’s verified SaaS deals →</a></p></section>
+<section class="article-hero"><div class="eyebrow">SAAS DEAL CHECKER · FREE BUYING TOOL</div><h1>Should you actually buy that promotional SaaS deal?</h1><p>Ignore the headline discount. Model the first term, renewal, hidden operating costs and switching effort before checkout.</p><p class="footnote">Independent calculator · no signup required · no income promises.</p><p><a class="btn btn-outline" href="/black-friday/verified-saas-deals-2026.html">See dated SaaS deal history &amp; buyer guide →</a></p></section>
 <article class="article">
 <section class="tool-panel">
 <h2>Deal reality check</h2>
@@ -31,10 +31,10 @@
 
 <section class="tool-panel" id="watchlist">
 <div class="eyebrow">FREE WATCHLIST</div><h2>Verified deals, renewal prices and free alternatives.</h2><p>We only email ToolPilot buying-guide and deal updates you consent to receive. The checker stays free without signup.</p>
-<form id="lead"><label for="email">Email</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
-<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Company<input id="company" tabindex="-1" autocomplete="off"></label></div>
-<label style="display:flex;gap:10px;align-items:flex-start"><input id="consent" type="checkbox" required style="width:auto;margin-top:4px">I agree to receive ToolPilot deal and buying-guide updates by email.</label>
-<button class="btn" type="submit">Join free watchlist</button><p class="note" id="leadStatus" role="status"></p></form>
+<form id="lead" data-toolpilot-watchlist data-source="bf-deal-checker-watchlist"><label for="email">Email</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
+<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Company<input id="company" name="company" tabindex="-1" autocomplete="off"></label></div>
+<label style="display:flex;gap:10px;align-items:flex-start"><input id="consent" name="consent" type="checkbox" required style="width:auto;margin-top:4px">I agree to receive ToolPilot deal and buying-guide updates by email.</label>
+<button class="btn" type="submit">Join free watchlist</button><p class="note" id="leadStatus" data-status role="status"></p><p class="small">Two steps: submit your request, then send the confirmation email from your registered address. <a href="/privacy.html">Privacy</a>.</p></form>
 </section>
 
 <h2>Current buying paths</h2>
@@ -47,18 +47,11 @@
 <footer class="footer"><div class="container"><p>ToolPilot Guide © 2026 · Independent software buying tools</p><a href="/privacy.html">Privacy</a></div></footer>
 <script>
 (function(){
-const EVENT='https://rjgpwcmfgdkmlplifwck.supabase.co/functions/v1/toolpilot-event';
-const LEAD='https://rjgpwcmfgdkmlplifwck.supabase.co/functions/v1/toolpilot-lead-capture';
-function src(){const q=new URLSearchParams(location.search).get('utm_source');if(q)return q.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,100)||'tagged';try{if(!document.referrer)return'direct';const h=new URL(document.referrer).hostname.replace(/^www\./,'').toLowerCase();if(h.includes('linkedin.com'))return'linkedin';if(h.includes('google.'))return'google';if(h.includes('bing.com'))return'bing';return h.slice(0,100)}catch(e){return'unknown'}}
-function evt(n,t){const b=JSON.stringify({event_name:n,target:t||'',page_path:location.pathname,source:src()});fetch(EVENT,{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true}).catch(()=>{})}
-evt('page_view',document.title);
 const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
-function calc(){const v=id=>Math.max(0,Number(document.getElementById(id).value)||0),normal=v('normal'),disc=Math.min(100,v('discount')),m=Math.max(1,Math.min(36,Math.round(v('promoMonths')))),renew=v('renewal'),extras=v('extras'),hours=v('hours'),hourly=v('hourly'),need=Number(document.getElementById('need').value)||0,deal=normal*(1-disc/100),p1=Math.min(12,m),y1=deal*p1+renew*(12-p1)+extras*12+hours*hourly,y2=renew*12+extras*12,delta=y2-y1;let score=5+need;if(delta>0)score-=Math.min(3,Math.ceil(delta/Math.max(1,y1)*10));if(extras>normal*.5)score-=1;if(hours*hourly>normal*6)score-=1;if(disc>=50)score+=1;score=Math.max(0,Math.min(10,score));document.getElementById('score').textContent=score+'/10';document.getElementById('year1').textContent=money(y1);document.getElementById('year2').textContent=money(y2);document.getElementById('delta').textContent=(delta>=0?'+':'')+money(delta);document.getElementById('verdict').textContent=score>=8?'Strong candidate under your assumptions — still verify checkout and cancellation.':score>=5?'Mixed case — compare the free alternative and renewal before committing.':'Weak case under your assumptions — the headline discount is not enough to justify buying.'}
-['normal','discount','promoMonths','renewal','extras','hours','hourly','need'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();
-document.getElementById('bee').addEventListener('click',()=>evt('affiliate_click','beehiiv-deal-checker'));
-document.getElementById('lead').addEventListener('submit',async e=>{e.preventDefault();const st=document.getElementById('leadStatus');st.textContent='Saving…';try{const r=await fetch(LEAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('email').value,consent:document.getElementById('consent').checked,company:document.getElementById('company').value,source:'bf-deal-checker-watchlist',locale:'en',referrer:document.referrer})});const j=await r.json();if(!r.ok||!j.ok)throw new Error();st.textContent="You're on the watchlist.";document.getElementById('lead').reset();evt('lead_submit','bf-deal-checker-watchlist')}catch(e){st.textContent='Could not save your email. The checker still works without signup.'}});
-const share=location.origin+location.pathname+'?utm_source=share&utm_medium=referral&utm_campaign=bf2026&utm_content=deal_checker_share';
-document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(share);document.getElementById('copyStatus').textContent='Link copied.';evt('freebie_open','share-copy')}catch(e){document.getElementById('copyStatus').textContent=share}});
+function calc(fromUser){const v=id=>Math.max(0,Number(document.getElementById(id).value)||0),normal=v('normal'),disc=Math.min(100,v('discount')),m=Math.max(1,Math.min(36,Math.round(v('promoMonths')))),renew=v('renewal'),extras=v('extras'),hours=v('hours'),hourly=v('hourly'),need=Number(document.getElementById('need').value)||0,deal=normal*(1-disc/100),p1=Math.min(12,m),y1=deal*p1+renew*(12-p1)+extras*12+hours*hourly,y2=renew*12+extras*12,delta=y2-y1;let score=5+need;if(delta>0)score-=Math.min(3,Math.ceil(delta/Math.max(1,y1)*10));if(extras>normal*.5)score-=1;if(hours*hourly>normal*6)score-=1;if(disc>=50)score+=1;score=Math.max(0,Math.min(10,score));document.getElementById('score').textContent=score+'/10';document.getElementById('year1').textContent=money(y1);document.getElementById('year2').textContent=money(y2);document.getElementById('delta').textContent=(delta>=0?'+':'')+money(delta);document.getElementById('verdict').textContent=score>=8?'Strong candidate under your assumptions — still verify checkout and cancellation.':score>=5?'Mixed case — compare the free alternative and renewal before committing.':'Weak case under your assumptions — the headline discount is not enough to justify buying.';if(fromUser&&window.ToolPilotTrack)window.ToolPilotTrack.trackToolUse('black-friday-saas-deal-checker');}
+['normal','discount','promoMonths','renewal','extras','hours','hourly','need'].forEach(id=>document.getElementById(id).addEventListener('input',()=>calc(true)));calc(false);
+const share=location.origin+location.pathname+'?utm_source=share&utm_medium=referral&utm_campaign=deal_checker_share';
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(share);document.getElementById('copyStatus').textContent='Link copied.';if(window.ToolPilotTrack)window.ToolPilotTrack.send('freebie_open','share-copy');}catch(e){document.getElementById('copyStatus').textContent=share}});
 document.getElementById('linkedinShare').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(share);
 })();
-</script><script defer src="/assets/outbound-tracking.js"></script></body></html>
+</script><script defer src="/assets/watchlist.js"></script><script defer src="/assets/outbound-tracking.js"></script><script defer src="/assets/metricool-consent.js"></script></body></html>

@@ -117,6 +117,7 @@ else{
     try{
       const parsed=new URL(u);
       if(parsed.origin!==BASE) errors.push(`Foreign sitemap origin: ${u}`);
+      if(parsed.pathname==="/index.html" || parsed.pathname.endsWith("/index.html")) errors.push(`Non-canonical index.html URL in sitemap: ${u}`);
       p=parsed.pathname.replace(/^\//,"")||"index.html";
       if(p.endsWith("/")) p+="index.html";
     }catch{errors.push(`Invalid sitemap URL: ${u}`);continue;}

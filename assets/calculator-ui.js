@@ -67,14 +67,24 @@
     }
   }
   function on(id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', () => fn(el)); }
+  const toolSlug = es ? 'calculadora-newsletter' : 'newsletter-break-even-calculator';
+  function notifyUse() {
+    if (window.ToolPilotTrack && typeof window.ToolPilotTrack.trackToolUse === 'function') {
+      window.ToolPilotTrack.trackToolUse(toolSlug);
+    }
+  }
   on('copy', button => {
+    notifyUse();
     const r = calculate(); if (!r) return;
     copy(t('Escenario ToolPilot (no es una predicción)', 'ToolPilot scenario (not a forecast)') + '\n' + t('Suscriptores: ', 'Subscribers: ') + r.subs + '\n' + t('Tasa de compra: ', 'Purchase rate: ') + r.rate + '%\n' + t('Margen por compra: ', 'Margin per purchase: ') + money(r.margin) + '\n' + t('Costes al mes: ', 'Monthly costs: ') + money(r.cost) + '\n' + t('Resultado mensual: ', 'Monthly result: ') + money(r.net) + '\n' + threshold.textContent + '\n' + base, button);
   });
-  ['share', 'copyShare'].forEach(id => on(id, button => copy(base + '?utm_source=share&utm_medium=referral&utm_campaign=free_calculator', button)));
-  on('scenarioLink', button => { const r = calculate(); if (r) copy(base + '#' + new URLSearchParams(ids.map(id => [id, r[id]])), button); });
-  on('copyEmbed', button => copy(document.getElementById('embedCode').value, button));
-  fields.forEach(field => field.addEventListener('input', calculate));
+  ['share', 'copyShare'].forEach(id => on(id, button => { notifyUse(); copy(base + '?utm_source=share&utm_medium=referral&utm_campaign=free_calculator', button); }));
+  on('scenarioLink', button => { notifyUse(); const r = calculate(); if (r) copy(base + '#' + new URLSearchParams(ids.map(id => [id, r[id]])), button); });
+  on('copyEmbed', button => {
+    copy(document.getElementById('embedCode').value, button);
+    if (window.ToolPilotTrack && typeof window.ToolPilotTrack.send === 'function') window.ToolPilotTrack.send('embed_copy', toolSlug);
+  });
+  fields.forEach(field => field.addEventListener('input', () => { notifyUse(); calculate(); }));
   window.addEventListener('hashchange', () => { restore(); calculate(); });
   restore(); calculate();
 })();

@@ -1,9 +1,10 @@
 {
-  "reviewed": "2026-11-25",
+  "reviewed": "2026-12-02",
   "sources": {
     "beehiiv": [
       "https://www.beehiiv.com/pricing",
-      "https://www.beehiiv.com/support/article/23352219299095-getting-started-with-the-beehiiv-partner-program"
+      "https://www.beehiiv.com/support/article/23352219299095-getting-started-with-the-beehiiv-partner-program",
+      "https://developers.beehiiv.com/webhooks/introduction"
     ],
     "kit": [
       "https://kit.com/pricing",
@@ -25,8 +26,8 @@
   "platforms": {
     "beehiiv": {
       "name": "beehiiv",
-      "free": "$0 · up to 2,500 subscribers · unlimited sends",
-      "paid": "Lite: $49/mo equivalent billed yearly ($588/year) or $59 month-to-month at 1,000 subscribers",
+      "free": "$0 · up to 2,500 subscribers · unlimited sends (no paid subscriptions or webhooks)",
+      "paid": "Lite: $49/mo equivalent billed yearly ($588/year) or $59 month-to-month at 1,000 subscribers (up to 3 webhook endpoints); Pro: $95/mo billed yearly ($1,140/year) or $109 monthly (unlimited webhook endpoints)",
       "strength": "Best when the newsletter itself is the product or a core media/audience channel.",
       "official": "https://www.beehiiv.com/pricing",
       "affiliate": "https://www.beehiiv.com/?via=mario-belmonte"
@@ -58,7 +59,7 @@
     "ghost": {
       "name": "Ghost",
       "free": "No free managed Ghost(Pro) plan · open-source self-hosting is available",
-      "paid": "Starter $18/mo billed yearly; Publisher $29/mo billed yearly at 1,000 members for paid subscriptions",
+      "paid": "Starter $15/mo billed yearly ($180/yr) or $18 monthly (no paid subscriptions); Publisher $29/mo billed yearly ($348/yr) or $35 monthly at 1,000 members for paid subscriptions",
       "strength": "Best when publication ownership, a custom site and 0% platform payment fees matter most.",
       "official": "https://ghost.org/pricing/",
       "affiliate": null
