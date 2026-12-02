@@ -50,6 +50,9 @@ jobs:
             "pricing/beehiiv-pricing-2026.html"
             "black-friday/verified-saas-deals-2026.html"
             "sitemap.xml"
+            "assets/watchlist.js"
+            "gift-confirm.html"
+            "assets/gift-confirm.js"
           )
           for attempt in $(seq 1 24); do
             stale=0
@@ -104,19 +107,9 @@ jobs:
           grep -q '"ok":true' /tmp/event.json
           grep -q '"service":"toolpilot-event"' /tmp/event.json
 
-          echo "PASS: live buyer-intent pages, beehiiv monetization and tracking are reachable."
-
-      - name: One internal Brevo confirmation request (QA only)
-        if: >-
-          github.ref == 'refs/heads/fix/omega-gift-integration-20261202' &&
-          github.event_name == 'push' &&
-          github.event.head_commit.message == 'QA ToolPilot gift: one internal delivery 2026-12-02'
-        shell: bash
-        run: |
-          set -euo pipefail
-          code=$(curl -sS --connect-timeout 10 --max-time 30 -o /tmp/tp-qa.json -w '%{http_code}' \
-            -X POST 'https://rjgpwcmfgdkmlplifwck.supabase.co/functions/v1/toolpilot-gift-request' \
-            -H 'Origin: https://toolpilot-guide.onrender.com' -H 'Content-Type: application/json' \
-            --data '{"email":"toolpilotguide.global@gmail.com","gift_consent":true,"marketing_consent":false,"gift_track":"newsletter-kit","source":"test_omega_brevo_20261202","locale":"en","is_test":true}')
-          test "$code" = 202
-          node -e 'const x=JSON.parse(require("fs").readFileSync("/tmp/tp-qa.json","utf8")); if(x.ok!==true||x.status!=="accepted") process.exit(1); console.log("PASS: Brevo accepted a single tagged internal email; inbox receipt still needs verification.")'
+          fetch "$BASE/gift-confirm.html" /tmp/gift-confirm.html
+          fetch "https://rjgpwcmfgdkmlplifwck.supabase.co/functions/v1/toolpilot-gift-request" /tmp/gift-request.json
+          fetch "https://rjgpwcmfgdkmlplifwck.supabase.co/functions/v1/toolpilot-gift-confirm" /tmp/gift-confirm.json
+          grep -q "Confirm your email" /tmp/gift-confirm.html
+          node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync("/tmp/gift-request.json","utf8")); const b=JSON.parse(fs.readFileSync("/tmp/gift-confirm.json","utf8")); if(!a.ok||!a.email_configured||!b.ok||b.confirmation!=="explicit_post")process.exit(1)'
+          echo "PASS: live buyer-intent pages, tracking and gift service are reachable."
