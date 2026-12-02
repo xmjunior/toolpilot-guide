@@ -1,233 +1,50 @@
-// ToolPilot Guide — Automated Exclusive Gift Request (Double Opt-In, Zero mailto)
-// Separates required gift_consent from strictly optional marketing_consent.
-// Sends 1-click confirmation link via authorized free transactional provider (BREVO_API_KEY or RESEND_API_KEY).
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const ALLOWED_ORIGIN = "https://toolpilot-guide.onrender.com";
-const DEFAULT_FROM_EMAIL = "toolpilotguide.global@gmail.com";
-const DEFAULT_FROM_NAME = "ToolPilot Guide";
-
-function corsHeaders(origin: string | null) {
-  const allow = origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : ALLOWED_ORIGIN;
-  return {
-    "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "content-type",
-    "Vary": "Origin",
-    "Content-Type": "application/json",
-    "X-Content-Type-Options": "nosniff",
-  };
-}
-
-async function sha256Hex(input: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function generateToken(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function sendConfirmationEmail(params: {
-  to: string;
-  confirmUrl: string;
-  locale: string;
-  giftTrack: string;
-  marketingConsent: boolean;
-}) {
-  const isEs = params.locale.toLowerCase().startsWith("es");
-  const fromEmail = Deno.env.get("GIFT_FROM_EMAIL") || DEFAULT_FROM_EMAIL;
-  const fromName = Deno.env.get("GIFT_FROM_NAME") || DEFAULT_FROM_NAME;
-  const trackLabel = params.giftTrack === "saas-audit-kit"
-    ? (isEs ? "Guía Empresarial de Renovación y Solapamiento SaaS 2026" : "2026 Business SaaS Renewal & Overlap Playbook")
-    : (isEs ? "Kit de Costes, Stripe y Migración de Newsletters 2026" : "2026 Newsletter Fee, Stripe & Migration Decision Kit");
-
-  const subject = isEs
-    ? "Confirma tu correo para descargar tu Kit Exclusivo de ToolPilot"
-    : "Confirm your email to unlock your private ToolPilot Decision Kit";
-
-  const marketingNote = params.marketingConsent
-    ? (isEs
-        ? "También seleccionaste recibir alertas comerciales opcionales; solo se activarán tras pulsar el enlace."
-        : "You also opted into optional deal alerts; they will only activate after you click the confirmation link.")
-    : (isEs
-        ? "No activaste alertas comerciales: solo recibirás este enlace de confirmación para tu kit."
-        : "You did not opt into marketing emails: this email is strictly for one-time delivery of your requested kit.");
-
-  const html = `
-    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;color:#142047;line-height:1.55">
-      <h2 style="color:#006b75">${isEs ? "Confirma tu solicitud de regalo exclusivo" : "Confirm your private gift request"}</h2>
-      <p>${isEs ? "Has solicitado:" : "You requested:"} <strong>${trackLabel}</strong>.</p>
-      <p>${isEs ? "Pulsa el botón para confirmar tu dirección y obtener acceso privado temporal (el enlace caduca en 24 horas):" : "Click below to confirm your email address and unlock your private time-limited download (link expires in 24 hours):"}</p>
-      <p style="margin:22px 0"><a href="${params.confirmUrl}" style="display:inline-block;background:#007d87;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">${isEs ? "Confirmar y descargar mi kit privado" : "Confirm email &amp; open private kit"}</a></p>
-      <p style="font-size:13px;color:#465774">${marketingNote}</p>
-      <p style="font-size:12px;color:#53617c">${isEs ? "Si no solicitaste este recurso, ignora este mensaje. Baja o consultas: toolpilotguide.global@gmail.com" : "If you did not request this kit, simply ignore this email. Unsubscribe or questions: toolpilotguide.global@gmail.com"}</p>
-    </div>`;
-
-  const brevoKey = Deno.env.get("BREVO_API_KEY");
-  if (brevoKey) {
-    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": brevoKey, "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({
-        sender: { name: fromName, email: fromEmail },
-        to: [{ email: params.to }],
-        subject,
-        htmlContent: html,
-      }),
-    });
-    if (!r.ok) {
-      const txt = await r.text();
-      throw new Error("brevo_send_failed:" + r.status + ":" + txt.slice(0, 120));
-    }
-    return "brevo";
-  }
-
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  if (resendKey) {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: `${fromName} <${fromEmail}>`,
-        to: [params.to],
-        subject,
-        html,
-      }),
-    });
-    if (!r.ok) {
-      const txt = await r.text();
-      throw new Error("resend_send_failed:" + r.status + ":" + txt.slice(0, 120));
-    }
-    return "resend";
-  }
-
-  throw new Error("email_provider_not_configured");
-}
-
-Deno.serve(async (req) => {
-  const origin = req.headers.get("origin");
-  const headers = corsHeaders(origin);
-
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 200, headers });
-  }
-  if (req.method === "GET") {
-    const configured = Boolean(Deno.env.get("BREVO_API_KEY") || Deno.env.get("RESEND_API_KEY"));
-    return new Response(
-      JSON.stringify({ ok: true, service: "toolpilot-gift-request", version: "1", email_configured: configured }),
-      { status: 200, headers }
-    );
-  }
-  if (req.method !== "POST") {
-    return new Response(JSON.stringify({ ok: false, error: "method_not_allowed" }), { status: 405, headers });
-  }
-  if (origin && origin !== ALLOWED_ORIGIN) {
-    return new Response(JSON.stringify({ ok: false, error: "forbidden_origin" }), { status: 403, headers });
-  }
-
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return new Response(JSON.stringify({ ok: false, error: "invalid_json" }), { status: 400, headers });
-  }
-
-  // Honeypot check
-  if (typeof body.company === "string" && body.company.trim() !== "") {
-    return new Response(JSON.stringify({ ok: true, mode: "automated_email" }), { status: 200, headers });
-  }
-
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  const giftConsent = body.gift_consent === true;
-  const marketingConsent = body.marketing_consent === true;
-  const giftTrack = body.gift_track === "saas-audit-kit" ? "saas-audit-kit" : "newsletter-kit";
-  const locale = typeof body.locale === "string" ? body.locale.slice(0, 10) : "en";
-  const source = typeof body.source === "string" ? body.source.replace(/[^a-z0-9:._-]/gi, "").slice(0, 80) : "exclusive-gift";
-  const referrer = typeof body.referrer === "string" ? body.referrer.replace(/[^a-z0-9._-]/gi, "").slice(0, 80) : "";
-  const isTest = body.is_test === true || source.startsWith("test_");
-
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) {
-    return new Response(JSON.stringify({ ok: false, error: "invalid_email" }), { status: 400, headers });
-  }
-  if (!giftConsent) {
-    return new Response(JSON.stringify({ ok: false, error: "gift_consent_required" }), { status: 400, headers });
-  }
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const supabase = createClient(supabaseUrl, serviceKey);
-
-  // Check suppression list first
-  const { data: suppressed } = await supabase
-    .from("toolpilot_email_suppressions")
-    .select("email")
-    .eq("email", email)
-    .maybeSingle();
-
-  if (suppressed) {
-    return new Response(JSON.stringify({ ok: false, error: "email_suppressed" }), { status: 400, headers });
-  }
-
-  // Rate-limit: max 3 requests per email in last 60 minutes
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count: recentCount } = await supabase
-    .from("toolpilot_gift_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("email", email)
-    .gte("created_at", oneHourAgo);
-
-  if ((recentCount || 0) >= 3) {
-    return new Response(JSON.stringify({ ok: false, error: "rate_limited" }), { status: 429, headers });
-  }
-
-  const token = generateToken();
-  const tokenHash = await sha256Hex(token);
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-
-  const { error: insertErr } = await supabase.from("toolpilot_gift_requests").insert({
-    email,
-    gift_track: giftTrack,
-    source: isTest && !source.startsWith("test_") ? `test_${source}` : source,
-    locale,
-    referrer,
-    gift_consent: true,
-    marketing_consent: marketingConsent,
-    token_hash: tokenHash,
-    token_expires_at: expiresAt,
-    is_test: isTest,
-  });
-
-  if (insertErr) {
-    return new Response(JSON.stringify({ ok: false, error: "storage_error" }), { status: 500, headers });
-  }
-
-  // Optional separate marketing opt-in recorded strictly as pending (unconfirmed until link clicked)
-  if (marketingConsent) {
-    await supabase.from("toolpilot_leads").insert({
-      email,
-      consent: true,
-      source: isTest ? `test_gift-optin:${giftTrack}` : `gift-optin:${giftTrack}`,
-      locale,
-      referrer,
-      confirmed_at: null,
-    });
-  }
-
-  const confirmUrl = `${supabaseUrl}/functions/v1/toolpilot-gift-confirm?token=${encodeURIComponent(token)}`;
-  try {
-    const provider = await sendConfirmationEmail({
-      to: email,
-      confirmUrl,
-      locale,
-      giftTrack,
-      marketingConsent,
-    });
-    return new Response(JSON.stringify({ ok: true, mode: "automated_email", provider }), { status: 200, headers });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "send_failed";
-    return new Response(JSON.stringify({ ok: false, error: msg }), { status: 502, headers });
-  }
+// ToolPilot: single-purpose, consent-based transactional email. No secrets in clients.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+const ORIGIN="https://toolpilot-guide.onrender.com";
+const MAILBOX="toolpilotguide.global@gmail.com";
+const headers={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"content-type","Vary":"Origin","Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
+function json(data:unknown,status=200){return new Response(JSON.stringify(data),{status,headers});}
+async function hash(value:string){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,"0")).join("");}
+function clean(value:unknown,fallback=""){return typeof value==="string"&&!value.includes("@")?value.toLowerCase().replace(/[^a-z0-9:._-]/g,"").slice(0,80)||fallback:fallback;}
+Deno.serve(async(req)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers});
+ if(req.method==="GET")return json({ok:true,service:"toolpilot-gift-request",version:2,email_configured:!!Deno.env.get("BREVO_API_KEY")});
+ if(req.method!=="POST")return json({ok:false,error:"method_not_allowed"},405);
+ if(req.headers.get("origin")!==ORIGIN)return json({ok:false,error:"forbidden_origin"},403);
+ if(!req.headers.get("content-type")?.includes("application/json"))return json({ok:false,error:"invalid_content_type"},415);
+ const key=Deno.env.get("BREVO_API_KEY");
+ if(!key)return json({ok:false,error:"temporarily_unavailable"},503);
+ let body:Record<string,unknown>;
+ try{const raw=await req.text();if(raw.length>4096)return json({ok:false,error:"too_large"},413);body=JSON.parse(raw);if(!body||typeof body!=="object"||Array.isArray(body))throw Error("invalid");}catch{return json({ok:false,error:"invalid_request"},400);}
+ if(body.company)return json({ok:false,error:"invalid_request"},400);
+ const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+ if(email.length>200||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||body.gift_consent!==true)return json({ok:false,error:"invalid_request"},400);
+ const track=body.gift_track==="saas-audit-kit"?"saas-audit-kit":"newsletter-kit";
+ const locale=String(body.locale||"").toLowerCase().startsWith("es")?"es":"en";
+ const es=locale==="es", marketing=body.marketing_consent===true;
+ const source=clean(body.source,"exclusive-gift"), test=body.is_test===true||source.startsWith("test_");
+ const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
+ const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
+ const {data:id,error:reserveError}=await db.rpc("toolpilot_reserve_gift_request",{p_email:email,p_track:track,p_source:test&&!source.startsWith("test_")?"test_"+source:source,p_locale:locale,p_referrer:clean(body.referrer),p_marketing:marketing,p_hash:await hash(token),p_test:test});
+ if(reserveError){console.error("gift_reservation_failed",reserveError.code);return json({ok:false,error:"temporarily_unavailable"},503);}
+ if(!id)return json({ok:false,error:"request_unavailable"},429);
+ const url=ORIGIN+"/gift-confirm.html#"+token;
+ const title=es?"Tu kit privado de ToolPilot Guide":"Your private ToolPilot Guide Decision Kit";
+ const resource=track==="saas-audit-kit"?(es?"Guía de renovación y costes SaaS":"Business SaaS Renewal Playbook"):(es?"Kit de costes y migración de newsletters":"Newsletter Fee & Migration Kit");
+ const intro=es?"Gracias por solicitar nuestro recurso de decisión. Hemos preparado una guía práctica para ayudarte a comparar costes y tomar decisiones de software con más información.":"Thank you for requesting our decision resource. We have prepared a practical guide to help you compare costs and make better-informed software decisions.";
+ const action=es?"Confirmar mi correo y acceder al kit":"Confirm my email & access the kit";
+ const instruction=es?"Abre el enlace y pulsa el botón de confirmación. Es válido durante 24 horas.":"Open the link and select the confirmation button. Your link is valid for 24 hours.";
+ const consent=marketing?(es?"También elegiste recibir nuestras comunicaciones opcionales. Solo se activarán cuando confirmes. Puedes darte de baja en cualquier momento.":"You also selected optional buying-guide updates. These will only be activated after confirmation. You may unsubscribe at any time."):(es?"Este mensaje corresponde únicamente al recurso que solicitaste. No has autorizado comunicaciones comerciales.":"This email relates only to the resource you requested. You have not opted into marketing emails.");
+ const ignore=es?"Si no solicitaste este recurso, puedes ignorar este mensaje.":"If you did not request this resource, you may ignore this message.";
+ const html='<div style="max-width:590px;margin:auto;font:16px/1.6 Arial,sans-serif;color:#142047"><div style="border-bottom:3px solid #007d87;padding:14px 0;font-size:21px;font-weight:700">ToolPilot Guide</div><h1 style="font-size:24px">'+title+'</h1><p>'+intro+'</p><p><strong>'+resource+'</strong></p><p>'+instruction+'</p><p style="margin:25px 0"><a href="'+url+'" style="display:inline-block;background:#007d87;color:white;padding:13px 21px;border-radius:8px;text-decoration:none;font-weight:700">'+action+'</a></p><p style="font-size:14px">'+consent+'</p><p>'+ (es?"Atentamente,":"Kind regards,") +'<br><strong>ToolPilot Guide</strong><br>Belmonte Digital Projects<br><a href="mailto:'+MAILBOX+'">'+MAILBOX+'</a><br><a href="'+ORIGIN+'/">toolpilot-guide.onrender.com</a></p><hr style="border:0;border-top:1px solid #d5e3f5"><p style="font-size:12px;color:#53617c">'+ignore+' <a href="'+ORIGIN+'/privacy.html">'+(es?"Privacidad":"Privacy policy")+'</a></p></div>';
+ const plain=[title,intro,resource,instruction,url,consent,es?"Atentamente,":"Kind regards,","ToolPilot Guide — Belmonte Digital Projects",MAILBOX,ORIGIN,ignore].join("\n\n");
+ try{
+ const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":key,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({sender:{name:"ToolPilot Guide",email:MAILBOX},replyTo:{name:"ToolPilot Guide",email:MAILBOX},to:[{email,contactPixelTrackingConsent:false}],subject:title,htmlContent:html,textContent:plain,tags:[test?"toolpilot-qa":"toolpilot-gift-confirmation"]})});
+ if(!response.ok){console.error("brevo_rejected",response.status);return json({ok:false,error:"email_unavailable"},502);}
+ const result=await response.json();
+ if(typeof result.messageId!=="string"||!result.messageId)return json({ok:false,error:"email_unavailable"},502);
+ const {error}=await db.from("toolpilot_gift_requests").update({email_sent_at:new Date().toISOString(),provider_message_id:result.messageId.slice(0,250)}).eq("id",id);
+ if(error){console.error("gift_send_record_failed",error.code);return json({ok:false,error:"temporarily_unavailable"},503);}
+ return json({ok:true,mode:"automated_email",status:"accepted"},202);
+ }catch{console.error("gift_email_failed");return json({ok:false,error:"email_unavailable"},502);}
 });
