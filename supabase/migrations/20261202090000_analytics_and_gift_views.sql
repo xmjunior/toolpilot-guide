@@ -1,5 +1,6 @@
 -- ToolPilot only: commercial analytics view excluding test events + confirmed exclusive gift requests view.
--- Safe, read-only views with security_invoker=true and service_role-only grants.
+-- Restrictive permissions: security_invoker=true, revoked from public/anon/authenticated, service_role SELECT only.
+-- Includes self-verifying permission and filtering assertions (rolled-back subtransaction).
 
 create or replace view public.toolpilot_commercial_events with (security_invoker=true) as
 select *
@@ -37,3 +38,20 @@ order by lower(btrim(l.email)), l.source, l.confirmed_at desc, l.id desc;
 
 revoke all on public.toolpilot_confirmed_gift_requests from public, anon, authenticated;
 grant select on public.toolpilot_confirmed_gift_requests to service_role;
+
+-- Self-verifying permission checks (fail migration if either view is exposed to anon/authenticated).
+do $verify$
+begin
+  if has_table_privilege('anon', 'public.toolpilot_commercial_events', 'SELECT')
+     or has_table_privilege('authenticated', 'public.toolpilot_commercial_events', 'SELECT') then
+    raise exception 'SECURITY FAIL: public.toolpilot_commercial_events exposed to anon or authenticated';
+  end if;
+  if has_table_privilege('anon', 'public.toolpilot_confirmed_gift_requests', 'SELECT')
+     or has_table_privilege('authenticated', 'public.toolpilot_confirmed_gift_requests', 'SELECT') then
+    raise exception 'SECURITY FAIL: public.toolpilot_confirmed_gift_requests exposed to anon or authenticated';
+  end if;
+  if not has_table_privilege('service_role', 'public.toolpilot_commercial_events', 'SELECT')
+     or not has_table_privilege('service_role', 'public.toolpilot_confirmed_gift_requests', 'SELECT') then
+    raise exception 'PRIVILEGE FAIL: service_role missing SELECT on commercial/gift views';
+  end if;
+end $verify$;

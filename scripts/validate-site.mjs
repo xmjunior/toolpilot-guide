@@ -99,6 +99,7 @@ const staleKnowledgePhrases=[
 ];
 for(const f of files.filter(p=>/\.(?:html|md)$/i.test(p))){
   const p=rel(f), body=read(f).toLowerCase();
+  if(/exclusive-gift/i.test(p)) errors.push(`Private exclusive gift file must not live in public repo: ${p}`);
   for(const phrase of staleKnowledgePhrases){
     if(body.includes(phrase)) errors.push(`Stale beehiiv knowledge in ${p}: "${phrase}"`);
   }

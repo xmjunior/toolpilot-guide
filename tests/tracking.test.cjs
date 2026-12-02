@@ -67,3 +67,19 @@ test('new-tab internal links preserve external origin without touching external 
   const external = decorateNewTabInternalHref('https://www.beehiiv.com/?via=mario-belmonte', 'https://toolpilot-guide.onrender.com/', attr);
   assert.equal(external, 'https://www.beehiiv.com/?via=mario-belmonte');
 });
+
+test('exclusive gift request separates gift_consent from optional marketing_consent', () => {
+  const { validateGiftPayload } = require('../assets/watchlist.js');
+  const giftOnly = validateGiftPayload('buyer@example.com', true, true, false);
+  assert.equal(giftOnly.ok, true);
+  assert.equal(giftOnly.gift_consent, true);
+  assert.equal(giftOnly.marketing_consent, false);
+
+  const giftPlusMarketing = validateGiftPayload('buyer@example.com', true, true, true);
+  assert.equal(giftPlusMarketing.ok, true);
+  assert.equal(giftPlusMarketing.marketing_consent, true);
+
+  const missingGiftConsent = validateGiftPayload('buyer@example.com', true, false, true);
+  assert.equal(missingGiftConsent.ok, false);
+  assert.equal(missingGiftConsent.error, 'gift_consent_required');
+});
