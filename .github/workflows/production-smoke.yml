@@ -107,7 +107,10 @@ jobs:
           echo "PASS: live buyer-intent pages, beehiiv monetization and tracking are reachable."
 
       - name: One internal Brevo confirmation request (QA only)
-        if: github.ref == 'refs/heads/fix/omega-gift-integration-20261202' && github.event_name == 'push' && github.event.head_commit.message == 'QA ToolPilot gift: one internal delivery 2026-12-02'
+        if: >-
+          github.ref == 'refs/heads/fix/omega-gift-integration-20261202' &&
+          github.event_name == 'push' &&
+          github.event.head_commit.message == 'QA ToolPilot gift: one internal delivery 2026-12-02'
         shell: bash
         run: |
           set -euo pipefail
