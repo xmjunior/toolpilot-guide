@@ -67,3 +67,10 @@ At the November 8 pre-release check, Search Console ownership/index status had n
 - vidIQ currently reports **no connected ToolPilot social account with publishing access**. Therefore no ToolPilot social video should be counted as published unless a public platform URL is explicitly recorded here.
 - Going forward, statuses are strict: `draft` → `rendered` → `scheduled` → `published`. Only `published` with a public URL counts as distribution.
 - Do not report “videos made this week” from script files, content calendars or generated assets alone.
+
+## Verified external distribution — December 3, 2026
+
+- **Published and independently verified:** TechTools Launchpad, SaaS Total Cost Calculator by ToolPilot Guide, Business & Finance, public listing ID 15828: https://techtools.cz/tools/launchpad/?tool=15828
+- Outbound link verified in a separate live HTTP 200 fetch: https://toolpilot-guide.onrender.com/tools/saas-total-cost-calculator.html (target also returned HTTP 200 before submission). The older TechTools #8971 is the Spanish newsletter break-even calculator, a distinct URL; do not resubmit either.
+- Official anonymous form, zero listing fees, no account, badge, email or social activity. Duplicate lookup was clear before submission. No paid promotion, no votes. A followed SEO link, referral traffic and conversions are not yet established. Editing can be recovered via website ownership verification per TechTools documentation; no private edit token is stored in this public file.
+- AllToolsDirectory now requires sign-in; exclude under current submission constraints. NoSignupTools was previously attempted; resolve status before repeating. Avoid repeating editorial contacts without checking the dedicated project inbox.
