@@ -12,6 +12,8 @@ ToolPilot Guide helps businesses and software buyers make better buying decision
 
 ## Start here
 
+[Try the free unused-seat check](https://toolpilot-guide.onrender.com/?utm_source=github&utm_medium=referral&utm_campaign=seat_check#seat-check). Enter how many software seats sit unused and their monthly price to see the annual cost. You can try the $20 example without signing up.
+
 ### 1. Audit your current SaaS stack
 The free **SaaS Stack Cost Audit** estimates annual software spend, low-utilization cost and duplicate software categories.
 
