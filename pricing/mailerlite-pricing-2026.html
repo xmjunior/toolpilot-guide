@@ -13,6 +13,10 @@
 <button type="submit" class="btn btn-outline">Check my volume</button></form>
 <p id="volume-result" role="status" aria-live="polite"></p></section><h2>What can make the price misleading?</h2><p>The 2026 Free plan is small: 250 active subscribers and 2,500 monthly emails. Also include add-ons, payment processing, team seats, API usage, migration and the price at your next list size.</p><h2>Upgrade rule</h2><p>Upgrade only when a paid feature is tied to a measurable outcome you already need.</p><p><a class="btn btn-outline" rel="noopener noreferrer" target="_blank" href="https://www.mailerlite.com/pricing">See MailerLite official pricing ↗</a></p><p><a class="btn btn-outline" href="/tools/newsletter-platform-cost-calculator.html">Compare your real monthly cost →</a></p><p class="footnote">Primary source: <a href="https://www.mailerlite.com/pricing" target="_blank" rel="noopener noreferrer">https://www.mailerlite.com/pricing</a>.</p><script>
 const volumeForm = document.getElementById('volume-check');
+const volumeResult = document.getElementById('volume-result');
+volumeForm.addEventListener('input', function () {
+  volumeResult.textContent = '';
+});
 volumeForm.addEventListener('submit', function (event) {
   event.preventDefault();
   const subscribers = volumeForm.elements.subscribers.valueAsNumber;
@@ -27,7 +31,7 @@ volumeForm.addEventListener('submit', function (event) {
   } else {
     message = 'Your sends exceed the 5,000 included with Comfort at this tier. Compare a higher Comfort tier with Power at $25 monthly for up to 500 subscribers and unlimited sends.';
   }
-  document.getElementById('volume-result').textContent = message;
+  volumeResult.textContent = message;
   if (window.ToolPilotTrack) window.ToolPilotTrack.trackToolUse('mailerlite-volume-check');
 });
 volumeForm.hidden = false;
