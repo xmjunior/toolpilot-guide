@@ -2,7 +2,7 @@ name: ToolPilot integrity + production smoke
 
 on:
   push:
-    branches: [main, fix/omega-gift-integration-20261202]
+    branches: [main, fix/omega-gift-integration-20261202, test/ai-accepted-task-20261208]
   workflow_dispatch:
 
 permissions:
