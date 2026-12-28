@@ -1,0 +1,67 @@
+name: ToolPilot partner research
+on:
+  schedule:
+    - cron: '37 13 * * 2'
+  push:
+    paths: ['.github/workflows/partner-research.yml']
+    branches: [main]
+permissions: {}
+concurrency: toolpilot-public-search
+jobs:
+  check:
+    if: github.event.repository.private == false && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Review public partner sources
+        shell: python
+        run: |
+          import json, re, os, datetime, urllib.request, urllib.parse, html
+          today = datetime.date.today()
+          topics = [
+              ('beehiiv.com', 'partner program commission'),
+              ('kit.com', 'affiliate program terms'),
+              ('mailerlite.com', 'affiliate program terms'),
+          ]
+          def select(data, domain):
+              links = {}
+              for item in data.get("results", [])[:50]:
+                  try:
+                      u = urllib.parse.urlsplit(item.get("url", ""))
+                  except ValueError:
+                      continue
+                  host = (u.hostname or '').removeprefix('www.')
+                  if u.scheme != 'https' or not (host == domain or host.endswith('.'+domain)):
+                      continue
+                  path = u.path.rstrip('/')
+                  if not re.fullmatch(r'[a-zA-Z0-9/_.-]+', path) or not re.fullmatch(r'[a-z0-9.-]+',host):
+                      continue
+                  if not re.search('partner|commission|affiliate|referral', path, re.I):
+                      continue
+                  url = 'https://' + host + path
+                  links[url] = re.sub(r'[^a-zA-Z0-9 .,%:-]+', ' ',item.get('title',''))[:100]
+              return links
+          class StopRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):
+                  return None
+          def report(domain, query, data, remaining):
+              if 'usage' in data:
+                  raise ValueError('Unexpected metered response')
+              links = select(data, domain)
+              summary = [f'### ToolPilot Guide / {today} / {domain}',
+                  'Public search calls 1 · organization credits 0 · cost USD 0',
+                  f'Results {len(data["results"])} · relevant unique URLs {len(links)} · public IP remaining {remaining}',
+                  'Review terms at source before changing editorial claims.']
+              summary += [f'- [{title or domain}]({url})' for url,title in links.items()]
+              return '\n\n'.join(summary)
+          if __name__ == "__main__":
+              domain,topic = topics[((today.toordinal() - 2) // 7 + 2) % len(topics)]
+              query = 'site:'+domain+' '+topic
+              url = 'https://api.keenable.ai/v1/search/public?' + urllib.parse.urlencode(dict(query=query,max_results=50))
+              request = urllib.request.Request(url, headers={'X-Keenable-Title':'ToolPilot Guide'})
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as log:
+                  print('ToolPilot Guide · one public request attempted · no key or paid fallback',file=log,flush=True)
+                  with urllib.request.build_opener(StopRedirect).open(request,timeout=25) as r:
+                      data=json.loads(r.read(3000000))
+                      left=r.headers.get('x-ratelimit-remaining','')
+                  print(report(domain,query,data,left if left.isdigit() else 'unknown'),file=log)
